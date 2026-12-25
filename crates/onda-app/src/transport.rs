@@ -18,7 +18,8 @@ use tokio::sync::{mpsc, watch};
 use tokio::time;
 use onda_proto::{
     Accept, AudioFrame, CHANNELS, DEFAULT_DISCOVERY_PORT, DiscoveryAnnouncement, DiscoveryPacket,
-    Hello, PairingDecision, PairingRequired, frame_samples_per_channel,
+    Hello, PairingDecision, PairingRequired, PROTOCOL_VERSION, ProtocolMismatch,
+    frame_samples_per_channel,
 };
 
 pub type StatusSink = Arc<dyn Fn(String) + Send + Sync>;
@@ -398,6 +399,7 @@ pub async fn run_source(
         sample_rate_hz: capture.sample_rate_hz(),
         channels: CHANNELS,
         identity_public_key: local_public_key.clone(),
+        protocol_version: PROTOCOL_VERSION,
     };
     write_json_message(&mut stream, &hello).await?;
 
@@ -895,6 +897,24 @@ async fn accept_receiver_stream(
     let local_identity = security.local_identity()?;
     let hello: Hello = read_json_message(&mut stream).await?;
 
+    if hello.protocol_version != PROTOCOL_VERSION {
+        let _ = write_json_message(
+            &mut stream,
+            &ProtocolMismatch {
+                kind: "protocol_mismatch".to_string(),
+                expected: PROTOCOL_VERSION,
+                received: hello.protocol_version,
+            },
+        )
+        .await;
+        bail!(
+            "sender {} uses protocol version {}; this receiver expects {} — update onda on the machines to matching versions",
+            hello.source_name,
+            hello.protocol_version,
+            PROTOCOL_VERSION
+        );
+    }
+
     match security.verify_peer(&hello.source_name, &hello.identity_public_key)? {
         TrustOutcome::Trusted => {}
         TrustOutcome::Untrusted { machine_name: peer_name, .. } => {
@@ -1270,6 +1290,15 @@ async fn read_source_response(stream: &mut TcpStream) -> Result<SourceResponse> 
 
     let value: serde_json::Value =
         serde_json::from_slice(&body).context("failed to decode control message")?;
+    if value.get("kind").and_then(|kind| kind.as_str()) == Some("protocol_mismatch") {
+        let mismatch: ProtocolMismatch = serde_json::from_value(value)
+            .context("failed to decode protocol mismatch message")?;
+        bail!(
+            "receiver expects protocol version {} but this sender uses {} — update onda on the machines to matching versions",
+            mismatch.expected,
+            mismatch.received
+        );
+    }
     if value.get("audio_port").is_some() {
         return serde_json::from_value(value)
             .map(SourceResponse::Accept)

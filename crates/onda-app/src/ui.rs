@@ -599,9 +599,10 @@ slint::slint! {
                         }
 
                         Text {
-                            text: "Live stream health, queue depth, and reconnect state.";
+                            text: "Live stream health, queue depth, and reconnect state. Click the box, select the text, and press Ctrl+C to copy.";
                             color: root.text-secondary;
                             font-size: 12px;
+                            wrap: word-wrap;
                         }
 
                         Rectangle {
@@ -619,10 +620,13 @@ slint::slint! {
                                 viewport-width: self.visible-width;
                                 viewport-height: max(self.visible-height, metrics-body.preferred-height + 8px);
 
-                                metrics-body := Text {
+                                metrics-body := TextInput {
                                     width: parent.visible-width - 8px;
                                     text: root.metrics-text;
+                                    read-only: true;
                                     color: root.text-primary;
+                                    selection-foreground-color: #111111;
+                                    selection-background-color: #f0f0f0;
                                     font-size: 13px;
                                     font-family: "Cascadia Mono";
                                     wrap: word-wrap;

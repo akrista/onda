@@ -311,8 +311,14 @@ fn stream_config_for_playback(supported_config: &SupportedStreamConfig) -> Strea
 
 #[cfg(target_os = "linux")]
 fn choose_linux_buffer_size(buffer_size: &SupportedBufferSize) -> BufferSize {
+    // ~15 ms at 48 kHz keeps the device buffer small instead of the often much
+    // larger ALSA/PulseAudio default; if the device rejects it, the caller
+    // falls back to the default config.
+    const TARGET_BUFFER_FRAMES: u32 = 720;
     match buffer_size {
-        SupportedBufferSize::Range { .. } => BufferSize::Default,
+        SupportedBufferSize::Range { min, max } => {
+            BufferSize::Fixed(TARGET_BUFFER_FRAMES.clamp(*min, *max))
+        }
         SupportedBufferSize::Unknown => BufferSize::Default,
     }
 }

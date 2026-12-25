@@ -6,6 +6,7 @@ pub const DEFAULT_DISCOVERY_PORT: u16 = 49002;
 pub const FRAME_DURATION_MS: u32 = 5;
 pub const SAMPLE_RATE_HZ: u32 = 48_000;
 pub const CHANNELS: u16 = 2;
+pub const PROTOCOL_VERSION: u32 = 1;
 
 pub fn frame_samples_per_channel(sample_rate_hz: u32) -> usize {
     ((sample_rate_hz as u64 * FRAME_DURATION_MS as u64) / 1000) as usize
@@ -18,6 +19,19 @@ pub struct Hello {
     pub sample_rate_hz: u32,
     pub channels: u16,
     pub identity_public_key: String,
+    /// Senders built before this field existed deserialize as 0 on the
+    /// receiver, which then reports a clear version mismatch instead of a
+    /// decode failure.
+    #[serde(default)]
+    pub protocol_version: u32,
+}
+
+/// Sent by the receiver when the sender's protocol version does not match.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProtocolMismatch {
+    pub kind: String,
+    pub expected: u32,
+    pub received: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
