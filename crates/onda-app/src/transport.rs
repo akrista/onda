@@ -28,6 +28,9 @@ const JITTER_BUFFER_MIN_TARGET_FRAMES: usize = 2;
 const JITTER_BUFFER_MAX_FRAMES: usize = 160;
 const CONSECUTIVE_MISSING_REBUFFER_THRESHOLD: u64 = 4;
 const AUDIO_PACKET_HEADER_LEN: usize = 16;
+// Catch-up: when the buffer exceeds target + this margin, drop the surplus oldest
+// frames and jump the play pointer forward instead of playing stale audio.
+const CATCH_UP_MARGIN_FRAMES: usize = 12;
 
 #[cfg(target_os = "linux")]
 const JITTER_BUFFER_DEFAULT_TARGET_FRAMES: usize = 6;
@@ -739,22 +742,24 @@ impl ReceiverStreamState {
             }
         }
 
-        let resampled = resample_stereo_i16(
+        let mut resampled = resample_stereo_i16(
             &frame.samples,
             self.sample_rate_hz,
             output_rate_hz,
             CHANNELS as usize,
         );
-        self.buffered_frames.entry(frame.sequence).or_insert(resampled);
-
-        while self.buffered_frames.len() > JITTER_BUFFER_MAX_FRAMES {
-            if let Some((&oldest, _)) = self.buffered_frames.first_key_value() {
-                self.buffered_frames.remove(&oldest);
-                self.dropped_frames += 1;
-            } else {
-                break;
+        // Keep each buffered frame exactly one output slot; a rate mismatch between
+        // sender and output device would otherwise overflow the mixing accumulator.
+        if resampled.len() > output_frame_samples {
+            resampled.truncate(output_frame_samples);
+        } else if resampled.len() < output_frame_samples {
+            if let Some(&last) = resampled.last() {
+                resampled.resize(output_frame_samples, last);
             }
         }
+        self.buffered_frames.entry(frame.sequence).or_insert(resampled);
+
+        self.catch_up_to_target();
 
         if !self.jitter_primed && self.buffered_frames.len() >= self.jitter_target_frames {
             if let Some((&first_sequence, _)) = self.buffered_frames.first_key_value() {
@@ -769,6 +774,25 @@ impl ReceiverStreamState {
 
         self.depth_sum += self.buffered_frames.len() as u64;
         self.depth_samples += 1;
+    }
+
+    // Bounds latency under sender/output clock drift: the surplus oldest frames are
+    // dropped and the play pointer jumps forward, instead of growing to the old
+    // 160-frame cap (~1.6 s) and playing stale audio.
+    fn catch_up_to_target(&mut self) {
+        let limit = self.jitter_target_frames + CATCH_UP_MARGIN_FRAMES;
+        while self.buffered_frames.len() > limit {
+            let Some((&oldest, _)) = self.buffered_frames.first_key_value() else {
+                break;
+            };
+            self.buffered_frames.remove(&oldest);
+            self.dropped_frames += 1;
+            if self.next_play_sequence == Some(oldest) {
+                if let Some((&next_first, _)) = self.buffered_frames.first_key_value() {
+                    self.next_play_sequence = Some(next_first);
+                }
+            }
+        }
     }
 }
 
@@ -1402,4 +1426,30 @@ pub fn local_ipv4_addresses() -> Vec<String> {
 
     ips.sort();
     ips
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn catch_up_drops_surplus_and_advances_play_pointer() {
+        let mut stream = ReceiverStreamState::new(
+            "sender".to_string(),
+            48_000,
+            SessionCipher::new([0_u8; 32]),
+            240,
+        );
+        stream.jitter_target_frames = 2;
+        for sequence in 0..20_u64 {
+            stream.buffered_frames.insert(sequence, vec![0_i16; 240]);
+        }
+        stream.next_play_sequence = Some(0);
+
+        stream.catch_up_to_target();
+
+        assert_eq!(stream.buffered_frames.len(), 2 + CATCH_UP_MARGIN_FRAMES);
+        assert_eq!(stream.next_play_sequence, Some(6));
+        assert_eq!(stream.dropped_frames, 6);
+    }
 }
