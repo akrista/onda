@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 use x25519_dalek::{PublicKey, StaticSecret};
 
-const SECURITY_CONTEXT: &[u8] = b"velin-session-v1";
+const SECURITY_CONTEXT: &[u8] = b"onda-session-v1";
 const DEFAULT_TRUST_VALIDITY_DAYS: u32 = 30;
 
 #[derive(Clone)]
@@ -310,12 +310,12 @@ fn expiry_remaining_days(trusted_at_unix_secs: u64, validity_days: u32, now_unix
 fn security_path() -> Result<PathBuf> {
     if cfg!(target_os = "windows") {
         if let Ok(appdata) = env::var("APPDATA") {
-            return Ok(PathBuf::from(appdata).join("velin").join("security.json"));
+            return Ok(PathBuf::from(appdata).join("onda").join("security.json"));
         }
     }
 
     if let Ok(xdg_config_home) = env::var("XDG_CONFIG_HOME") {
-        return Ok(PathBuf::from(xdg_config_home).join("velin").join("security.json"));
+        return Ok(PathBuf::from(xdg_config_home).join("onda").join("security.json"));
     }
 
     let home = env::var("HOME")
@@ -323,6 +323,6 @@ fn security_path() -> Result<PathBuf> {
         .context("could not determine home directory for security settings")?;
     Ok(PathBuf::from(home)
         .join(".config")
-        .join("velin")
+        .join("onda")
         .join("security.json"))
 }

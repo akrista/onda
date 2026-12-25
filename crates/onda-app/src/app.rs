@@ -178,7 +178,7 @@ pub fn run_gui(runtime: Arc<Runtime>) -> Result<()> {
         app.set_local_primary_ip(local_primary_ipv4().into());
         app.set_status_text("Idle".into());
         app.set_metrics_text("No active stream.\n".into());
-        app.set_log_text("Velin ready.\n".into());
+        app.set_log_text("onda ready.\n".into());
         app.set_pairing_pending(false);
         app.set_pairing_peer_name("".into());
         app.set_pairing_fingerprint("".into());
@@ -493,7 +493,7 @@ pub fn run_gui(runtime: Arc<Runtime>) -> Result<()> {
             let metrics = ui_metrics_sink(&weak);
             let (stop_rx, mute_rx) = begin_session(&session_state);
             let config = settings.lock().expect("settings poisoned").session_config();
-            discovery_advertiser.set(velin_proto::DiscoveryAnnouncement {
+            discovery_advertiser.set(onda_proto::DiscoveryAnnouncement {
                 machine_name: local_machine_name(),
                 control_port: config.control_port,
                 addresses: advertised_ipv4_addresses_for(&config.bind_ip),
@@ -872,7 +872,7 @@ fn persist_settings(
 }
 
 fn open_bug_report_page() -> Result<()> {
-    let url = "https://github.com/p-stanchev/Velin/issues";
+    let url = "https://github.com/akrista/onda/issues";
 
     #[cfg(target_os = "windows")]
     {
@@ -1050,7 +1050,7 @@ fn detected_default_microphone_name() -> String {
 
 pub fn usage() -> anyhow::Error {
     anyhow!(
-        "usage:\n  cargo run -p velin-app\n  cargo run -p velin-app -- listen\n  cargo run -p velin-app -- connect <target-ip>\n  cargo run -p velin-app -- headless receiver\n  cargo run -p velin-app -- headless sender [target-ip]\n  cargo run -p velin-app -- service receiver\n  cargo run -p velin-app -- service sender [target-ip]\n\nnotes:\n  headless/service commands use saved settings and run without the GUI\n  headless prompts in the terminal for unknown peer fingerprints\n  service is non-interactive and requires peers to already be trusted\n  if [target-ip] is omitted for sender mode, the saved target IP is used\n\nlegacy aliases:\n  target -> listen\n  source <ip> -> connect <ip>"
+        "usage:\n  cargo run -p onda-app\n  cargo run -p onda-app -- listen\n  cargo run -p onda-app -- connect <target-ip>\n  cargo run -p onda-app -- headless receiver\n  cargo run -p onda-app -- headless sender [target-ip]\n  cargo run -p onda-app -- service receiver\n  cargo run -p onda-app -- service sender [target-ip]\n\nnotes:\n  headless/service commands use saved settings and run without the GUI\n  headless prompts in the terminal for unknown peer fingerprints\n  service is non-interactive and requires peers to already be trusted\n  if [target-ip] is omitted for sender mode, the saved target IP is used\n\nlegacy aliases:\n  target -> listen\n  source <ip> -> connect <ip>"
     )
 }
 

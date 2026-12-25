@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::env;
 use std::fs;
 use std::path::PathBuf;
-use velin_proto::{DEFAULT_AUDIO_PORT, DEFAULT_CONTROL_PORT};
+use onda_proto::{DEFAULT_AUDIO_PORT, DEFAULT_CONTROL_PORT};
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -103,12 +103,12 @@ impl SettingsStore {
 fn settings_path() -> Result<PathBuf> {
     if cfg!(target_os = "windows") {
         if let Ok(appdata) = env::var("APPDATA") {
-            return Ok(PathBuf::from(appdata).join("velin").join("settings.json"));
+            return Ok(PathBuf::from(appdata).join("onda").join("settings.json"));
         }
     }
 
     if let Ok(xdg_config_home) = env::var("XDG_CONFIG_HOME") {
-        return Ok(PathBuf::from(xdg_config_home).join("velin").join("settings.json"));
+        return Ok(PathBuf::from(xdg_config_home).join("onda").join("settings.json"));
     }
 
     let home = env::var("HOME")
@@ -116,6 +116,6 @@ fn settings_path() -> Result<PathBuf> {
         .context("could not determine home directory for settings")?;
     Ok(PathBuf::from(home)
         .join(".config")
-        .join("velin")
+        .join("onda")
         .join("settings.json"))
 }

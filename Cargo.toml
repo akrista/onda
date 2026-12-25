@@ -1,7 +1,7 @@
 [workspace]
 members = [
-    "crates/velin-app",
-    "crates/velin-proto",
+    "crates/onda-app",
+    "crates/onda-proto",
 ]
 resolver = "2"
 

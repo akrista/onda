@@ -16,7 +16,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream, UdpSocket, tcp::OwnedReadHalf};
 use tokio::sync::{mpsc, watch};
 use tokio::time;
-use velin_proto::{
+use onda_proto::{
     Accept, AudioFrame, CHANNELS, DEFAULT_DISCOVERY_PORT, DiscoveryAnnouncement, DiscoveryPacket,
     Hello, PairingDecision, PairingRequired, frame_samples_per_channel,
 };

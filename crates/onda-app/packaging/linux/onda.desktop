@@ -1,10 +1,11 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Velin
+Name=onda
 Comment=LAN audio routing beta for Windows and Linux
-Exec=velin-app
-Icon=velin
+Exec=onda-app
+Icon=onda
 Terminal=false
 Categories=AudioVideo;Audio;Network;
 StartupNotify=true
+StartupWMClass=onda-app

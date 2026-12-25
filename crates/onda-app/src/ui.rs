@@ -128,8 +128,8 @@ slint::slint! {
         callback pairing-decision(bool);
         callback report-bug();
 
-        title: "Velin";
-        icon: @image-url("../../assets/logo.svg");
+        title: "onda";
+        icon: @image-url("../../assets/logo.png");
         width: 680px;
         height: 820px;
 
@@ -271,7 +271,7 @@ slint::slint! {
                         spacing: 2px;
 
                         Text {
-                            text: "Velin";
+                            text: "onda";
                             color: root.text-primary;
                             font-size: 22px;
                             font-weight: 600;
@@ -1306,20 +1306,20 @@ slint::slint! {
                                 }
 
                                 Text {
-                                    text: "Velin can now run without the desktop UI by reusing your saved settings.";
+                                    text: "onda can now run without the desktop UI by reusing your saved settings.";
                                     color: root.text-secondary;
                                     font-size: 11px;
                                     wrap: word-wrap;
                                 }
 
                                 Text {
-                                    text: "Receiver: cargo run -p velin-app -- headless receiver";
+                                    text: "Receiver: cargo run -p onda-app -- headless receiver";
                                     color: root.text-primary;
                                     font-size: 11px;
                                 }
 
                                 Text {
-                                    text: "Sender: cargo run -p velin-app -- headless sender [target-ip]";
+                                    text: "Sender: cargo run -p onda-app -- headless sender [target-ip]";
                                     color: root.text-primary;
                                     font-size: 11px;
                                 }

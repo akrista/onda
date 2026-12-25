@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 #[cfg(target_os = "linux")]
 use std::thread;
-use velin_proto::{CHANNELS, SAMPLE_RATE_HZ};
+use onda_proto::{CHANNELS, SAMPLE_RATE_HZ};
 
 const MAX_BUFFERED_SAMPLES: usize = SAMPLE_RATE_HZ as usize * CHANNELS as usize * 2;
 #[cfg(target_os = "linux")]
@@ -222,7 +222,7 @@ fn open_linux_pipe_output_device() -> Result<OutputPlayer> {
     let thread_muted = Arc::clone(&muted);
     let thread_backend_error = Arc::clone(&backend_error);
     let thread = thread::Builder::new()
-        .name("velin-linux-output".to_string())
+        .name("onda-linux-output".to_string())
         .spawn(move || {
             let mut stdin = stdin;
             let mut bytes = vec![0_u8; LINUX_OUTPUT_CHUNK_SAMPLES * 2];

@@ -1,12 +1,12 @@
 [package]
-name = "velin-app"
+name = "onda-app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-authors = ["p-stanchev"]
+authors = ["akrista"]
 description = "LAN audio routing beta for Windows and Linux"
-homepage = "https://github.com/p-stanchev/velin"
-repository = "https://github.com/p-stanchev/velin"
+homepage = "https://github.com/akrista/onda"
+repository = "https://github.com/akrista/onda"
 readme = "../../README.md"
 
 [dependencies]
@@ -22,7 +22,7 @@ serde_json.workspace = true
 sha2.workspace = true
 slint.workspace = true
 tokio.workspace = true
-velin-proto = { path = "../velin-proto" }
+onda-proto = { path = "../onda-proto" }
 x25519-dalek.workspace = true
 
 [target.'cfg(windows)'.dependencies]
@@ -33,9 +33,9 @@ depends = "$auto, pulseaudio-utils, alsa-utils"
 section = "sound"
 priority = "optional"
 assets = [
-    ["../../target/release/velin-app", "usr/bin/velin-app", "755"],
-    ["../../README.md", "usr/share/doc/velin-app/README.md", "644"],
-    ["../../LICENSE", "usr/share/doc/velin-app/LICENSE", "644"],
-    ["../../assets/logo.svg", "usr/share/icons/hicolor/scalable/apps/velin.svg", "644"],
-    ["packaging/linux/velin.desktop", "usr/share/applications/velin.desktop", "644"],
+    ["../../target/release/onda-app", "usr/bin/onda-app", "755"],
+    ["../../README.md", "usr/share/doc/onda-app/README.md", "644"],
+    ["../../LICENSE", "usr/share/doc/onda-app/LICENSE", "644"],
+    ["../../assets/logo.svg", "usr/share/icons/hicolor/scalable/apps/onda.svg", "644"],
+    ["packaging/linux/onda.desktop", "usr/share/applications/onda.desktop", "644"],
 ]

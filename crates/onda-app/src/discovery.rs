@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::net::UdpSocket;
 use tokio::time;
-use velin_proto::{DEFAULT_DISCOVERY_PORT, DiscoveryAnnouncement, DiscoveryPacket};
+use onda_proto::{DEFAULT_DISCOVERY_PORT, DiscoveryAnnouncement, DiscoveryPacket};
 use crate::transport::{local_ipv4_addresses, local_machine_name};
 
 const PEER_TTL: Duration = Duration::from_secs(4);

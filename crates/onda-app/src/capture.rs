@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use tokio::sync::mpsc;
-use velin_proto::{CHANNELS, frame_samples_per_channel};
+use onda_proto::{CHANNELS, frame_samples_per_channel};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -177,7 +177,7 @@ fn start_mixed_capture(
     let (sender, receiver) = mpsc::unbounded_channel();
 
     let thread = thread::Builder::new()
-        .name("velin-mixed-capture".to_string())
+        .name("onda-mixed-capture".to_string())
         .spawn(move || {
             let mut mic_buffer = VecDeque::<i16>::new();
             while let Some(system_chunk) = system_rx.blocking_recv() {
@@ -419,7 +419,7 @@ mod platform {
     use std::thread;
     use std::time::Duration;
     use tokio::sync::mpsc;
-    use velin_proto::{CHANNELS, SAMPLE_RATE_HZ, frame_samples_per_channel};
+    use onda_proto::{CHANNELS, SAMPLE_RATE_HZ, frame_samples_per_channel};
 
     pub struct LinuxSystemCapture {
         child: Child,
@@ -460,7 +460,7 @@ mod platform {
                     let candidate_rate_hz = candidate.sample_rate_hz;
                     let (sender, receiver) = mpsc::unbounded_channel();
                     let thread = thread::Builder::new()
-                        .name("velin-linux-capture".to_string())
+                        .name("onda-linux-capture".to_string())
                         .spawn(move || {
                             let mut stdout = stdout;
                             let mut bytes = vec![
@@ -577,7 +577,7 @@ mod platform {
                     let candidate_rate_hz = candidate.sample_rate_hz;
                     let (sender, receiver) = mpsc::unbounded_channel();
                     let thread = thread::Builder::new()
-                        .name("velin-linux-microphone".to_string())
+                        .name("onda-linux-microphone".to_string())
                         .spawn(move || {
                             let mut stdout = stdout;
                             let mut bytes = vec![
@@ -1062,7 +1062,7 @@ mod platform {
         let (ready_tx, ready_rx) = std_mpsc::channel();
         let stop_for_thread = Arc::clone(&stop);
         let thread = thread::Builder::new()
-            .name("velin-system-capture".to_string())
+            .name("onda-system-capture".to_string())
             .spawn(move || {
                 let setup = unsafe { prepare_capture() };
                 match setup {

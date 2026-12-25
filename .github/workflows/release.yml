@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        shell: bash
+        run: rustup toolchain install
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Build Debian package
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          cargo install cargo-deb --locked
+          cargo deb -p onda-app --no-build
+
+      - name: Package release archive (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          cp target/release/onda-app .
+          tar -czf "onda-${{ github.ref_name }}-linux-x64.tar.gz" onda-app README.md LICENSE
+          sha256sum "onda-${{ github.ref_name }}-linux-x64.tar.gz" target/debian/*.deb > SHA256SUMS
+
+      - name: Package release archive (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          Copy-Item "target/release/onda-app.exe" -Destination "."
+          Compress-Archive -Path "onda-app.exe", "README.md", "LICENSE" -DestinationPath "onda-${{ github.ref_name }}-windows-x64.zip"
+          $Hash = (Get-FileHash -Algorithm SHA256 "onda-${{ github.ref_name }}-windows-x64.zip").Hash.ToLower()
+          "$Hash  onda-${{ github.ref_name }}-windows-x64.zip" | Out-File -Encoding ascii SHA256SUMS
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.os }}
+          path: |
+            onda-*.tar.gz
+            onda-*.zip
+            target/debian/*.deb
+            SHA256SUMS
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Rename deb
+        run: mv dist/target/debian/*.deb dist/ && rmdir dist/target/debian dist/target
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/onda-*.tar.gz
+            dist/onda-*.zip
+            dist/onda-*.deb
+            dist/SHA256SUMS

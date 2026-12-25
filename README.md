@@ -1,8 +1,8 @@
 <div align="center">
 
-<img alt="Velin logo" src="assets/logo.svg" width="96">
+<img alt="onda logo" src="assets/logo.svg" width="96">
 
-# Velin
+# onda
 
 LAN audio routing beta for Windows and Linux
 
@@ -14,7 +14,7 @@ LAN audio routing beta for Windows and Linux
 
 </div>
 
-> Velin `0.2.1-beta.1` is a cross-platform LAN audio routing beta for sending system audio and microphone audio between Windows and Linux machines on the same local network. It includes a desktop GUI, headless/session commands, encrypted pairing, receiver discovery, saved settings, and a working TCP/UDP transport path.
+> onda `0.2.1-beta.1` is a cross-platform LAN audio routing beta for sending system audio and microphone audio between Windows and Linux machines on the same local network. It includes a desktop GUI, headless/session commands, encrypted pairing, receiver discovery, saved settings, and a working TCP/UDP transport path.
 
 <p align="center">
   <a href="#current-state">Current State</a> |
@@ -30,7 +30,7 @@ LAN audio routing beta for Windows and Linux
 
 ## Current State
 
-Velin is now usable as a beta!
+onda is now usable as a beta!
 
 What exists now:
 
@@ -118,11 +118,11 @@ These are still planned, not implemented:
 This is the current repo shape, not the final intended crate layout:
 
 ```text
-velin/
+onda/
 |-- assets/
 |   `-- logo.svg
 |-- crates/
-|   |-- velin-app
+|   |-- onda-app
 |   |   `-- src/
 |   |       |-- audio.rs
 |   |       |-- app.rs
@@ -132,7 +132,7 @@ velin/
 |   |       |-- settings.rs
 |   |       |-- transport.rs
 |   |       `-- ui.rs
-|   `-- velin-proto
+|   `-- onda-proto
 |       `-- src/
 |           `-- lib.rs
 |-- Cargo.toml
@@ -180,12 +180,12 @@ velin/
 
 ## Getting Started
 
-Velin can run with the desktop GUI or in headless/service mode.
+onda can run with the desktop GUI or in headless/service mode.
 
 ```bash
-git clone https://github.com/p-stanchev/velin.git
-cd velin
-cargo run -p velin-app
+git clone https://github.com/akrista/onda.git
+cd onda
+cargo run -p onda-app
 ```
 
 GUI:
@@ -198,11 +198,11 @@ GUI:
 CLI and headless commands:
 
 ```bash
-cargo run -p velin-app -- listen
-cargo run -p velin-app -- connect 127.0.0.1
-cargo run -p velin-app -- headless receiver
-cargo run -p velin-app -- headless sender
-cargo run -p velin-app -- service sender 192.168.0.62
+cargo run -p onda-app -- listen
+cargo run -p onda-app -- connect 127.0.0.1
+cargo run -p onda-app -- headless receiver
+cargo run -p onda-app -- headless sender
+cargo run -p onda-app -- service sender 192.168.0.62
 ```
 
 Headless and service commands:
@@ -211,7 +211,7 @@ Headless and service commands:
 - `headless sender [target-ip]` or `service sender [target-ip]` starts the sender without the GUI
 - `headless` prompts in the terminal when an unknown peer fingerprint must be approved
 - `service` is non-interactive and only works with already-trusted peers
-- if sender mode omits `[target-ip]`, Velin uses the saved target IP from settings
+- if sender mode omits `[target-ip]`, onda uses the saved target IP from settings
 
 ### Requirements
 
@@ -251,9 +251,9 @@ When the receiver runs on Windows, inbound firewall rules may be required before
 Example PowerShell commands:
 
 ```powershell
-New-NetFirewallRule -DisplayName "Velin TCP 49000" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 49000
-New-NetFirewallRule -DisplayName "Velin UDP 49001" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 49001
-New-NetFirewallRule -DisplayName "Velin UDP 49002" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 49002
+New-NetFirewallRule -DisplayName "onda TCP 49000" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 49000
+New-NetFirewallRule -DisplayName "onda UDP 49001" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 49001
+New-NetFirewallRule -DisplayName "onda UDP 49002" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 49002
 ```
 
 ---

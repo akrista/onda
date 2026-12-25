@@ -3393,6 +3393,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "onda-app"
+version = "0.2.1-beta.1"
+dependencies = [
+ "anyhow",
+ "chacha20poly1305",
+ "cpal",
+ "getrandom 0.3.4",
+ "hex",
+ "hkdf",
+ "local-ip-address",
+ "onda-proto",
+ "serde",
+ "serde_json",
+ "sha2",
+ "slint",
+ "tokio",
+ "windows 0.62.2",
+ "x25519-dalek",
+]
+
+[[package]]
+name = "onda-proto"
+version = "0.2.1-beta.1"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "opaque-debug"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4897,34 +4925,6 @@ dependencies = [
  "js-sys",
  "serde_core",
  "wasm-bindgen",
-]
-
-[[package]]
-name = "velin-app"
-version = "0.2.1-beta.1"
-dependencies = [
- "anyhow",
- "chacha20poly1305",
- "cpal",
- "getrandom 0.3.4",
- "hex",
- "hkdf",
- "local-ip-address",
- "serde",
- "serde_json",
- "sha2",
- "slint",
- "tokio",
- "velin-proto",
- "windows 0.62.2",
- "x25519-dalek",
-]
-
-[[package]]
-name = "velin-proto"
-version = "0.2.1-beta.1"
-dependencies = [
- "serde",
 ]
 
 [[package]]
