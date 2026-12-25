@@ -50,7 +50,8 @@ jobs:
         shell: bash
         run: |
           cp target/release/onda-app .
-          tar -czf "onda-${{ github.ref_name }}-linux-x64.tar.gz" onda-app README.md LICENSE
+          cp assets/onda.png assets/onda.svg .
+          tar -czf "onda-${{ github.ref_name }}-linux-x64.tar.gz" onda-app README.md LICENSE onda.png onda.svg
           sha256sum "onda-${{ github.ref_name }}-linux-x64.tar.gz" target/debian/*.deb > SHA256SUMS
 
       - name: Package release archive (Windows)
@@ -58,7 +59,8 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item "target/release/onda-app.exe" -Destination "."
-          Compress-Archive -Path "onda-app.exe", "README.md", "LICENSE" -DestinationPath "onda-${{ github.ref_name }}-windows-x64.zip"
+          Copy-Item "assets/onda.png" -Destination "."
+          Compress-Archive -Path "onda-app.exe", "README.md", "LICENSE", "onda.png" -DestinationPath "onda-${{ github.ref_name }}-windows-x64.zip"
           $Hash = (Get-FileHash -Algorithm SHA256 "onda-${{ github.ref_name }}-windows-x64.zip").Hash.ToLower()
           "$Hash  onda-${{ github.ref_name }}-windows-x64.zip" | Out-File -Encoding ascii SHA256SUMS
 

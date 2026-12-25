@@ -5,13 +5,15 @@ use crate::capture::{
     system_capture_source_names,
 };
 use crate::discovery::{DiscoveredPeer, DiscoveryAdvertiser, PeerUpdateSink, request_discovery, run_discovery_service};
-use crate::settings::{AppSettings, PreferredPeer, SettingsStore, ThemeMode};
+use crate::settings::{AppSettings, CloseBehavior, PreferredPeer, SettingsStore, ThemeMode};
+use crate::tray;
 use crate::transport::{
     MetricsSink, PairingPrompt, PairingRequest, StatusSink, advertised_ipv4_addresses_for, local_ipv4_addresses,
     local_ipv4_summary, local_machine_name, local_primary_ipv4, run_source_with_reconnect,
     run_target,
 };
 use crate::ui::AppWindow;
+use crate::update;
 use anyhow::{Context, Result, anyhow};
 use slint::{CloseRequestResponse, ComponentHandle, ModelRc, VecModel};
 use std::io::{self, Write};
@@ -88,6 +90,27 @@ pub async fn run_cli(args: &[String]) -> Result<()> {
             run_source_with_reconnect(config, status, None, pairing_prompt, stop_rx, mute_rx).await
         }
     }
+}
+
+/// `onda update`: check GitHub Releases and replace this binary in place when a
+/// newer release exists. System-package installs (deb) usually need sudo to
+/// replace /usr/bin/onda-app; self-replace reports that as an error.
+pub fn run_update() -> Result<()> {
+    let Some(info) = update::check_for_update().map_err(|error| anyhow::anyhow!("{error}"))? else {
+        println!("onda {} is up to date.", update::CURRENT_VERSION);
+        return Ok(());
+    };
+    println!(
+        "Updating onda: {} -> {}",
+        info.current_version, info.latest_version
+    );
+    println!("Downloading {} ...", info.download_url);
+    update::apply_update(&info).map_err(|error| anyhow::anyhow!("{error}"))?;
+    println!(
+        "Updated to {}. Restart onda to use the new version.",
+        info.latest_version
+    );
+    Ok(())
 }
 
 enum CliCommand {
@@ -173,6 +196,7 @@ pub fn run_gui(runtime: Arc<Runtime>) -> Result<()> {
         app.set_control_port(current.control_port.to_string().into());
         app.set_audio_port(current.audio_port.to_string().into());
         app.set_dark_mode(matches!(current.theme_mode, ThemeMode::Dark));
+        app.set_close_to_tray(matches!(current.close_behavior, CloseBehavior::Tray));
         app.set_local_addresses(local_ipv4_summary().into());
         app.set_local_machine_name(local_machine_name().into());
         app.set_local_primary_ip(local_primary_ipv4().into());
@@ -317,6 +341,24 @@ pub fn run_gui(runtime: Arc<Runtime>) -> Result<()> {
 
             if let Err(error) = persist_settings(&store, &settings, &weak, &next) {
                 status(format!("Failed to save capture settings: {error:#}"));
+            }
+        });
+    }
+
+    {
+        let store = Arc::clone(&store);
+        let settings = Arc::clone(&settings);
+        let weak = app.as_weak();
+        app.on_save_close_behavior(move |to_tray| {
+            let status = ui_status_sink(&weak);
+            let current = settings.lock().expect("settings poisoned").clone();
+            let next = AppSettings {
+                close_behavior: if to_tray { CloseBehavior::Tray } else { CloseBehavior::Quit },
+                ..current
+            };
+
+            if let Err(error) = persist_settings(&store, &settings, &weak, &next) {
+                status(format!("Failed to save close behavior: {error:#}"));
             }
         });
     }
@@ -590,12 +632,23 @@ pub fn run_gui(runtime: Arc<Runtime>) -> Result<()> {
     {
         let weak = app.as_weak();
         let session_state = Arc::clone(&session_state);
+        let settings = Arc::clone(&settings);
         app.window().on_close_requested(move || {
             if is_running(&session_state) {
                 request_stop(&weak, &session_state, true);
                 CloseRequestResponse::KeepWindowShown
             } else {
-                CloseRequestResponse::HideWindow
+                let close_to_tray = settings
+                    .lock()
+                    .expect("settings poisoned")
+                    .close_behavior
+                    == CloseBehavior::Tray;
+                if close_to_tray {
+                    CloseRequestResponse::HideWindow
+                } else {
+                    let _ = slint::quit_event_loop();
+                    CloseRequestResponse::HideWindow
+                }
             }
         });
     }
@@ -608,6 +661,26 @@ pub fn run_gui(runtime: Arc<Runtime>) -> Result<()> {
                 request_stop(&weak, &session_state, true);
             }
         });
+    }
+
+    {
+        let weak = app.as_weak();
+        if let Err(error) = tray::start(
+            move || {
+                let _ = weak.clone().upgrade_in_event_loop(|app| {
+                    let _ = app.window().show();
+                });
+            },
+            move || {
+                let _ = slint::quit_event_loop();
+            },
+        ) {
+            let weak = app.as_weak();
+            let message = format!("Tray icon unavailable: {error:#}\n");
+            let _ = weak.upgrade_in_event_loop(move |app| {
+                app.set_log_text(app.get_log_text() + message.as_str());
+            });
+        }
     }
 
     app.run().context("failed to run Slint event loop")
@@ -866,6 +939,7 @@ fn persist_settings(
         app.set_control_port(next.control_port.to_string().into());
         app.set_audio_port(next.audio_port.to_string().into());
         app.set_dark_mode(matches!(next.theme_mode, ThemeMode::Dark));
+        app.set_close_to_tray(matches!(next.close_behavior, CloseBehavior::Tray));
     }
 
     Ok(())
@@ -1050,7 +1124,7 @@ fn detected_default_microphone_name() -> String {
 
 pub fn usage() -> anyhow::Error {
     anyhow!(
-        "usage:\n  cargo run -p onda-app\n  cargo run -p onda-app -- listen\n  cargo run -p onda-app -- connect <target-ip>\n  cargo run -p onda-app -- headless receiver\n  cargo run -p onda-app -- headless sender [target-ip]\n  cargo run -p onda-app -- service receiver\n  cargo run -p onda-app -- service sender [target-ip]\n\nnotes:\n  headless/service commands use saved settings and run without the GUI\n  headless prompts in the terminal for unknown peer fingerprints\n  service is non-interactive and requires peers to already be trusted\n  if [target-ip] is omitted for sender mode, the saved target IP is used\n\nlegacy aliases:\n  target -> listen\n  source <ip> -> connect <ip>"
+        "usage:\n  cargo run -p onda-app\n  cargo run -p onda-app -- listen\n  cargo run -p onda-app -- connect <target-ip>\n  cargo run -p onda-app -- headless receiver\n  cargo run -p onda-app -- headless sender [target-ip]\n  cargo run -p onda-app -- service receiver\n  cargo run -p onda-app -- service sender [target-ip]\n  cargo run -p onda-app -- update\n\nnotes:\n  headless/service commands use saved settings and run without the GUI\n  headless prompts in the terminal for unknown peer fingerprints\n  service is non-interactive and requires peers to already be trusted\n  if [target-ip] is omitted for sender mode, the saved target IP is used\n  update downloads and installs the latest release in place\n\nlegacy aliases:\n  target -> listen\n  source <ip> -> connect <ip>"
     )
 }
 
@@ -1087,6 +1161,7 @@ fn parse_settings_input(
             ThemeMode::Light
         },
         preferred_peers: current.preferred_peers,
+        close_behavior: current.close_behavior,
     })
 }
 

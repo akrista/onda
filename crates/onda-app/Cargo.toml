@@ -16,6 +16,7 @@ cpal.workspace = true
 getrandom.workspace = true
 hex.workspace = true
 hkdf.workspace = true
+image = { version = "0.25", default-features = false, features = ["png"] }
 local-ip-address.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -27,6 +28,29 @@ x25519-dalek.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows.workspace = true
+tray-icon = "0.19"
+zip = { version = "9.0", default-features = false, features = ["deflate"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni = { version = "0.3", features = ["blocking"] }
+
+[target.'cfg(not(target_os = "windows"))'.dependencies]
+flate2 = "1.0"
+tar = "0.4"
+
+[build-dependencies]
+winresource = "0.1"
+
+[dependencies.self-replace]
+version = "1.5"
+
+[dependencies.tempfile]
+version = "3.14"
+
+[dependencies.ureq]
+version = "3.5"
+default-features = false
+features = ["rustls"]
 
 [package.metadata.deb]
 depends = "$auto, pulseaudio-utils, alsa-utils"
@@ -36,6 +60,6 @@ assets = [
     ["../../target/release/onda-app", "usr/bin/onda-app", "755"],
     ["../../README.md", "usr/share/doc/onda-app/README.md", "644"],
     ["../../LICENSE", "usr/share/doc/onda-app/LICENSE", "644"],
-    ["../../assets/logo.svg", "usr/share/icons/hicolor/scalable/apps/onda.svg", "644"],
+    ["../../assets/onda.svg", "usr/share/icons/hicolor/scalable/apps/onda.svg", "644"],
     ["packaging/linux/onda.desktop", "usr/share/applications/onda.desktop", "644"],
 ]

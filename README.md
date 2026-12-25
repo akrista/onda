@@ -1,6 +1,6 @@
 <div align="center">
 
-<img alt="onda logo" src="assets/logo.svg" width="96">
+<img alt="onda logo" src="assets/onda.svg" width="96">
 
 # onda
 
@@ -120,7 +120,7 @@ This is the current repo shape, not the final intended crate layout:
 ```text
 onda/
 |-- assets/
-|   `-- logo.svg
+|   `-- onda.svg
 |-- crates/
 |   |-- onda-app
 |   |   `-- src/

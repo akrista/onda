@@ -14,6 +14,14 @@ pub enum ThemeMode {
     Light,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum CloseBehavior {
+    Quit,
+    #[default]
+    Tray,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PreferredPeer {
     pub label: String,
@@ -32,6 +40,7 @@ pub struct AppSettings {
     pub control_port: u16,
     pub audio_port: u16,
     pub theme_mode: ThemeMode,
+    pub close_behavior: CloseBehavior,
     pub preferred_peers: Vec<PreferredPeer>,
 }
 
@@ -47,6 +56,7 @@ impl Default for AppSettings {
             control_port: DEFAULT_CONTROL_PORT,
             audio_port: DEFAULT_AUDIO_PORT,
             theme_mode: ThemeMode::Dark,
+            close_behavior: CloseBehavior::default(),
             preferred_peers: Vec::new(),
         }
     }

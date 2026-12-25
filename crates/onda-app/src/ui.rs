@@ -103,6 +103,7 @@ slint::slint! {
         in-out property <int> active-tab: 0;
         in-out property <bool> running: false;
         in-out property <bool> dark-mode: true;
+        in-out property <bool> close-to-tray: true;
         in-out property <bool> sender-mode: false;
         in-out property <bool> bind-ip-menu-open: false;
         in-out property <bool> output-device-menu-open: false;
@@ -122,6 +123,7 @@ slint::slint! {
         callback save-settings(string, string, string, string, string, bool);
         callback save-capture-options(int, string, string);
         callback save-trust-validity(string);
+        callback save-close-behavior(bool);
         callback choose-discovered-peer(string);
         callback clear-selected-fingerprint(string);
         callback clear-all-fingerprints();
@@ -129,9 +131,11 @@ slint::slint! {
         callback report-bug();
 
         title: "onda";
-        icon: @image-url("../../assets/logo.png");
-        width: 680px;
-        height: 820px;
+        icon: @image-url("../../assets/onda.png");
+        preferred-width: 680px;
+        preferred-height: 820px;
+        min-width: 640px;
+        min-height: 720px;
 
         in property <color> bg: root.dark-mode ? #171717 : #f4f2ed;
         in property <color> panel-bg: root.dark-mode ? #1f1f1f : #fbfaf7;
@@ -585,7 +589,8 @@ slint::slint! {
                     border-width: 1px;
                     border-radius: 14px;
                     background: root.panel-bg;
-                    height: 432px;
+                    min-height: 432px;
+                    vertical-stretch: 1;
 
                     VerticalBox {
                         padding: 18px;
@@ -610,7 +615,8 @@ slint::slint! {
                             border-width: 1px;
                             border-radius: 12px;
                             background: root.panel-alt;
-                            height: 340px;
+                            min-height: 340px;
+                            vertical-stretch: 1;
 
                             ScrollView {
                                 x: 10px;
@@ -641,7 +647,8 @@ slint::slint! {
                     border-width: 1px;
                     border-radius: 14px;
                     background: root.panel-bg;
-                    height: 640px;
+                    min-height: 640px;
+                    vertical-stretch: 1;
 
                     VerticalBox {
                         padding: 18px;
@@ -695,6 +702,43 @@ slint::slint! {
                                         clicked => {
                                             root.dark-mode = false;
                                             root.save-settings(root.target-ip, root.bind-ip-selection, root.output-device-selection, root.control-port, root.audio-port, root.dark-mode);
+                                        }
+                                    }
+                                }
+                            }
+
+                            VerticalBox {
+                                spacing: 6px;
+
+                                Text {
+                                    text: "When closing the window";
+                                    color: root.text-tertiary;
+                                    font-size: 12px;
+                                }
+
+                                HorizontalBox {
+                                    spacing: 8px;
+                                    height: 34px;
+
+                                    FlatButton {
+                                        text: "Quit";
+                                        dark-mode: root.dark-mode;
+                                        active: !root.close-to-tray;
+                                        clickable: true;
+                                        clicked => {
+                                            root.close-to-tray = false;
+                                            root.save-close-behavior(false);
+                                        }
+                                    }
+
+                                    FlatButton {
+                                        text: "To tray";
+                                        dark-mode: root.dark-mode;
+                                        active: root.close-to-tray;
+                                        clickable: true;
+                                        clicked => {
+                                            root.close-to-tray = true;
+                                            root.save-close-behavior(true);
                                         }
                                     }
                                 }
@@ -1099,7 +1143,8 @@ slint::slint! {
                     border-width: 1px;
                     border-radius: 14px;
                     background: root.panel-bg;
-                    height: 640px;
+                    min-height: 640px;
+                    vertical-stretch: 1;
 
                     VerticalBox {
                         padding: 18px;
@@ -1467,6 +1512,7 @@ slint::slint! {
                     border-width: 1px;
                     border-radius: 14px;
                     background: root.panel-bg;
+                    vertical-stretch: 1;
 
                     VerticalBox {
                         padding: 10px;

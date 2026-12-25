@@ -7,7 +7,9 @@ mod app;
 mod security;
 mod settings;
 mod transport;
+mod tray;
 mod ui;
+mod update;
 
 use anyhow::{Context, Result};
 use std::env;
@@ -23,6 +25,9 @@ fn main() -> Result<()> {
     );
 
     let args: Vec<String> = env::args().collect();
+    if args.get(1).map(String::as_str) == Some("update") {
+        return app::run_update();
+    }
     if matches!(args.get(1).map(String::as_str), Some("gui")) {
         return app::run_gui(runtime);
     }
