@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
 
     steps:
       - name: Checkout repository
@@ -30,7 +30,7 @@ jobs:
         run: rustup toolchain install
 
       - name: Install Linux system dependencies
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         run: sudo apt-get update && sudo apt-get install -y pkg-config libfontconfig1-dev libasound2-dev
 
       - name: Rust cache
@@ -46,7 +46,7 @@ jobs:
           cargo deb -p onda-app --no-build
 
       - name: Package release archive (Linux)
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         shell: bash
         run: |
           cp target/release/onda-app .
