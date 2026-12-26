@@ -110,12 +110,15 @@ mod imp {
         menu.append_items(&[&show, &quit])?;
 
         let quit_id = quit.id().clone();
-        TrayIconBuilder::new()
+        let tray = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
             .with_tooltip(TRAY_TOOLTIP)
             .with_icon(icon)
             .build()
             .context("failed to create system tray icon")?;
+        // Dropping the TrayIcon removes the tray icon, so keep it alive for the
+        // whole process lifetime.
+        std::mem::forget(tray);
 
         MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
             if event.id() == &quit_id {
