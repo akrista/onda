@@ -52,7 +52,7 @@ jobs:
           cp target/release/onda-app .
           cp assets/onda.png assets/onda.svg .
           tar -czf "onda-${{ github.ref_name }}-linux-x64.tar.gz" onda-app README.md LICENSE onda.png onda.svg
-          sha256sum "onda-${{ github.ref_name }}-linux-x64.tar.gz" target/debian/*.deb > SHA256SUMS
+          sha256sum "onda-${{ github.ref_name }}-linux-x64.tar.gz" target/debian/*.deb | sed 's#  target/debian/#  #' > SHA256SUMS-linux
 
       - name: Package release archive (Windows)
         if: matrix.os == 'windows-latest'
@@ -62,7 +62,7 @@ jobs:
           Copy-Item "assets/onda.png" -Destination "."
           Compress-Archive -Path "onda-app.exe", "README.md", "LICENSE", "onda.png" -DestinationPath "onda-${{ github.ref_name }}-windows-x64.zip"
           $Hash = (Get-FileHash -Algorithm SHA256 "onda-${{ github.ref_name }}-windows-x64.zip").Hash.ToLower()
-          "$Hash  onda-${{ github.ref_name }}-windows-x64.zip" | Out-File -Encoding ascii SHA256SUMS
+          "$Hash  onda-${{ github.ref_name }}-windows-x64.zip" | Out-File -Encoding ascii SHA256SUMS-windows
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -72,7 +72,8 @@ jobs:
             onda-*.tar.gz
             onda-*.zip
             target/debian/*.deb
-            SHA256SUMS
+            SHA256SUMS-linux
+            SHA256SUMS-windows
 
   publish:
     name: Publish GitHub Release
@@ -88,6 +89,9 @@ jobs:
 
       - name: Rename deb
         run: mv dist/target/debian/*.deb dist/ && rmdir dist/target/debian dist/target
+
+      - name: Merge checksums
+        run: cat dist/SHA256SUMS-linux dist/SHA256SUMS-windows > dist/SHA256SUMS && rm dist/SHA256SUMS-linux dist/SHA256SUMS-windows
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

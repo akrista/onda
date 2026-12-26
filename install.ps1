@@ -89,7 +89,8 @@ mkdir -p "$INSTALL_DIR"
 # Atomic replace: safe even if onda is running the old binary.
 install -m 755 "$TMP/onda-app" "$INSTALL_DIR/onda-app.new"
 mv -f "$INSTALL_DIR/onda-app.new" "$INSTALL_DIR/onda-app"
-ok "onda $VERSION installed to $INSTALL_DIR/onda-app"
+ln -sf onda-app "$INSTALL_DIR/onda"
+ok "onda $VERSION installed to $INSTALL_DIR/onda-app (also available as $INSTALL_DIR/onda)"
 
 # Optional logo from the release archive (tolerated absent in older releases).
 if [ -f "$TMP/onda.png" ]; then
@@ -201,11 +202,12 @@ try {
     Write-LogSuccess "onda $Version installed to $dest"
 
     # Optional logo from the release archive (tolerated absent in older releases).
-    $iconLocation = "$dest,0"
     if (Test-Path -LiteralPath (Join-Path $Tmp "onda.png")) {
         Copy-Item -LiteralPath (Join-Path $Tmp "onda.png") -Destination (Join-Path $InstallDir "onda.png") -Force
-        $iconLocation = (Join-Path $InstallDir "onda.png") + ",0"
     }
+
+    # .lnk IconLocation must point at a resource container (exe/ico/dll); PNGs render blank tiles.
+    $iconLocation = "$dest,0"
 
     $shortcut = Join-Path ([Environment]::GetFolderPath("Programs")) "onda.lnk"
     $shell = New-Object -ComObject WScript.Shell
@@ -215,6 +217,14 @@ try {
     $lnk.Description = "onda - LAN audio routing"
     $lnk.Save()
     Write-LogSuccess "Start Menu shortcut created: $shortcut"
+
+    # CLI: copy the binary as onda.exe and put the install dir on the user PATH.
+    Copy-Item -LiteralPath $dest -Destination (Join-Path $InstallDir "onda.exe") -Force
+    $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+    if ($userPath -notlike "*$InstallDir*") {
+        [Environment]::SetEnvironmentVariable("Path", "$userPath;$InstallDir", "User")
+        Write-LogInfo "Added $InstallDir to the user PATH (reopen the terminal to use 'onda')."
+    }
 
     Write-LogInfo "Future upgrades: onda update"
 }
