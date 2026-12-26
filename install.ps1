@@ -34,19 +34,7 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-# Already installed: report it; upgrades will be handled by `onda update` once available.
-if [ "$FORCE" = false ] && [ -z "$VERSION" ]; then
-    if command -v onda-app >/dev/null 2>&1 || [ -x "$INSTALL_DIR/onda-app" ]; then
-        APP="$(command -v onda-app 2>/dev/null || printf '%s' "$INSTALL_DIR/onda-app")"
-        if VER="$("$APP" --version 2>/dev/null)" && [ -n "$VER" ]; then
-            info "${VER} found; use --force to reinstall."
-        else
-            info "onda found at $APP; use --force to reinstall."
-        fi
-        info "Upgrades will be handled by \`onda update\` once available."
-        exit 0
-    fi
-fi
+# Idempotent: repeat runs redo the full setup (shortcut, PATH, binary swap).
 
 case "$(uname -s)-$(uname -m)" in
     Linux-x86_64) TARGET="linux-x64" ;;
@@ -131,20 +119,7 @@ if ($versionIndex -ge 0 -and $versionIndex + 1 -lt $args.Count) { $Version = $ar
 $InstallDir = if ($env:ONDA_INSTALL_DIR) { $env:ONDA_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "onda" }
 $dest = Join-Path $InstallDir "onda-app.exe"
 
-# Already installed: report it; upgrades will be handled by `onda update` once available.
-$existing = Get-Command onda-app -ErrorAction SilentlyContinue
-if (-not $existing -and (Test-Path -LiteralPath $dest)) { $existing = $dest }
-if ($existing -and -not $Force -and -not $Version) {
-    $existingPath = if ($existing.Source) { $existing.Source } else { $existing }
-    $out = & $existingPath --version 2>$null
-    if ($LASTEXITCODE -eq 0 -and $out) {
-        Write-LogInfo "$out found; use --force to reinstall."
-    } else {
-        Write-LogInfo "onda found at $existingPath; use --force to reinstall."
-    }
-    Write-LogInfo "Upgrades will be handled by 'onda update' once available."
-    return
-}
+# Idempotent: repeat runs redo the full setup (shortcut, PATH, binary swap).
 
 if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") {
     Write-LogError "Unsupported architecture: $($env:PROCESSOR_ARCHITECTURE). Only x86_64 has a prebuilt Windows binary."
