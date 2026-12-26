@@ -668,6 +668,7 @@ pub fn run_gui(runtime: Arc<Runtime>) -> Result<()> {
         // Windows (tray-icon issue #90); defer past the first loop iterations.
         slint::Timer::single_shot(std::time::Duration::from_millis(100), move || {
             let error_weak = weak.clone();
+            let ok_weak = weak.clone();
             if let Err(error) = tray::start(
                 move || {
                     let _ = weak.clone().upgrade_in_event_loop(|app| {
@@ -681,6 +682,10 @@ pub fn run_gui(runtime: Arc<Runtime>) -> Result<()> {
                 let message = format!("Tray icon unavailable: {error:#}\n");
                 let _ = error_weak.upgrade_in_event_loop(move |app| {
                     app.set_log_text(app.get_log_text() + message.as_str());
+                });
+            } else {
+                let _ = ok_weak.upgrade_in_event_loop(|app| {
+                    app.set_log_text(app.get_log_text() + "Tray icon ready.\n");
                 });
             }
         });

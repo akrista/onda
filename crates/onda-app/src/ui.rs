@@ -1542,10 +1542,13 @@ slint::slint! {
                                 viewport-width: self.visible-width;
                                 viewport-height: max(self.visible-height, log-body.preferred-height + 8px);
 
-                                log-body := Text {
+                                log-body := TextInput {
                                     width: parent.visible-width - 8px;
                                     text: root.log-text;
+                                    read-only: true;
                                     color: root.text-primary;
+                                    selection-foreground-color: #111111;
+                                    selection-background-color: #f0f0f0;
                                     font-size: 12px;
                                     font-family: "Cascadia Mono";
                                     wrap: word-wrap;
