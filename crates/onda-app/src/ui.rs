@@ -69,6 +69,9 @@ slint::slint! {
         }
     }
 
+    // Slint quits the event loop when the last visible window hides. This 1px
+    // frameless window stays shown (parked offscreen) so the app can keep
+    // running in the tray after the main window is closed.
     export component AppWindow inherits Window {
         in-out property <string> target-ip: "127.0.0.1";
         in-out property <string> bind-ip: "0.0.0.0";

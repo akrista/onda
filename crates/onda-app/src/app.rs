@@ -634,21 +634,20 @@ pub fn run_gui(runtime: Arc<Runtime>) -> Result<()> {
         let session_state = Arc::clone(&session_state);
         let settings = Arc::clone(&settings);
         app.window().on_close_requested(move || {
-            if is_running(&session_state) {
+            let close_to_tray = settings
+                .lock()
+                .expect("settings poisoned")
+                .close_behavior
+                == CloseBehavior::Tray;
+            if close_to_tray {
+                // Keep streaming in the background; the tray icon restores the window.
+                CloseRequestResponse::HideWindow
+            } else if is_running(&session_state) {
                 request_stop(&weak, &session_state, true);
                 CloseRequestResponse::KeepWindowShown
             } else {
-                let close_to_tray = settings
-                    .lock()
-                    .expect("settings poisoned")
-                    .close_behavior
-                    == CloseBehavior::Tray;
-                if close_to_tray {
-                    CloseRequestResponse::HideWindow
-                } else {
-                    let _ = slint::quit_event_loop();
-                    CloseRequestResponse::HideWindow
-                }
+                let _ = slint::quit_event_loop();
+                CloseRequestResponse::HideWindow
             }
         });
     }
@@ -683,7 +682,8 @@ pub fn run_gui(runtime: Arc<Runtime>) -> Result<()> {
         }
     }
 
-    app.run().context("failed to run Slint event loop")
+    app.show().context("failed to show window")?;
+    slint::run_event_loop_until_quit().context("failed to run Slint event loop")
 }
 
 fn bind_ip_options() -> Vec<slint::SharedString> {
