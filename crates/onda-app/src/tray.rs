@@ -7,8 +7,8 @@ const MENU_OPEN: &str = "Show onda";
 const MENU_QUIT: &str = "Quit onda";
 
 pub struct TrayActions {
-    pub on_show: Box<dyn Fn() + Send + 'static>,
-    pub on_quit: Box<dyn Fn() + Send + 'static>,
+    pub on_show: Box<dyn Fn() + Send + Sync + 'static>,
+    pub on_quit: Box<dyn Fn() + Send + Sync + 'static>,
 }
 
 fn decode_icon_rgba() -> Result<(Vec<u8>, u32, u32)> {
@@ -26,15 +26,15 @@ fn decode_icon_rgba() -> Result<(Vec<u8>, u32, u32)> {
     ))
 }
 
-fn dispatch(action: &Box<dyn Fn() + Send + 'static>) {
+fn dispatch(action: &Box<dyn Fn() + Send + Sync + 'static>) {
     let action = unsafe { ptr_copy(action) };
     let _ = slint::invoke_from_event_loop(move || action());
 }
 
 // The closure lives as long as the tray service/handler; the pointer stays valid
 // for the process lifetime because the trays are never torn down.
-unsafe fn ptr_copy(action: &Box<dyn Fn() + Send + 'static>) -> Box<dyn Fn() + Send + 'static> {
-    std::mem::transmute_copy(action)
+unsafe fn ptr_copy(action: &Box<dyn Fn() + Send + Sync + 'static>) -> Box<dyn Fn() + Send + Sync + 'static> {
+    unsafe { std::mem::transmute_copy(action) }
 }
 
 #[cfg(target_os = "linux")]
@@ -117,13 +117,13 @@ mod imp {
             .build()
             .context("failed to create system tray icon")?;
 
-        MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |event: MenuEvent| {
+        MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
             if event.id() == &quit_id {
                 dispatch(&actions.on_quit);
             } else {
                 dispatch(&actions.on_show);
             }
-        })));
+        }));
         Ok(())
     }
 }
@@ -137,7 +137,7 @@ mod imp {
     }
 }
 
-pub fn start(on_show: impl Fn() + Send + 'static, on_quit: impl Fn() + Send + 'static) -> Result<()> {
+pub fn start(on_show: impl Fn() + Send + Sync + 'static, on_quit: impl Fn() + Send + Sync + 'static) -> Result<()> {
     imp::start(TrayActions {
         on_show: Box::new(on_show),
         on_quit: Box::new(on_quit),

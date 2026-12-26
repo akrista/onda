@@ -206,7 +206,10 @@ fn extract_binary(archive: &[u8], _is_zip: bool) -> Result<tempfile::NamedTempFi
         let mut zip = zip::ZipArchive::new(reader).context("failed to parse zip archive")?;
         for index in 0..zip.len() {
             let mut file = zip.by_index(index).context("failed to read zip entry")?;
-            let base = std::path::Path::new(file.name())
+            let entry_name = file
+                .name()
+                .map_err(|error| anyhow::anyhow!("invalid zip entry name: {error}"))?;
+            let base = std::path::Path::new(entry_name.as_ref())
                 .file_name()
                 .and_then(|name| name.to_str())
                 .unwrap_or("");
