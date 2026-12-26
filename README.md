@@ -180,6 +180,30 @@ onda/
 
 ## Getting Started
 
+### Install
+
+One-line install for both platforms (downloads the latest release, verifies SHA256, installs the binary):
+
+**Linux:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/akrista/onda/main/install.ps1 | bash
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/akrista/onda/main/install.ps1 | iex
+```
+
+Linux installs to `~/.local/bin/onda-app` with a desktop launcher and icon; Windows installs to `%LOCALAPPDATA%\onda` with a Start Menu shortcut. Override the install location with `ONDA_INSTALL_DIR`, or pin a version with `ONDA_VERSION` (Linux) / `--version` (both).
+
+Alternatively, grab `onda-<tag>-linux-x64.tar.gz` / `onda-<tag>-windows-x64.zip` from the [releases page](https://github.com/akrista/onda/releases), or use the Debian package from a release asset with `sudo dpkg -i onda-app_*.deb`.
+
+To update an existing install: `onda update` (portable and installer installs; the deb updates through `apt`/`dpkg` instead).
+
+### Build from source
+
 onda can run with the desktop GUI or in headless/service mode.
 
 ```bash
